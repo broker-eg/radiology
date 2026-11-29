@@ -199,17 +199,39 @@ async function loadAppHtml(app: SuiteApp): Promise<string> {
 
 /** Downloads a generator's HTML. Storage RLS refuses pro-tier files to Free accounts. */
 export async function downloadAppHtml(path: string): Promise<string> {
-  const { data, error } = await supabase.storage.from(HTML_BUCKET).download(path);
+  const { data, error } = await supabase.storage
+    .from(HTML_BUCKET)
+    .download(path, {}, { cache: 'no-store' });
   if (error) {
     // Storage answers "not found" for objects the caller's policy can't see.
     if (
-      /not found|400|404/i.test(`${error.message} ${'status' in error ? String(error.status) : ''}`)
+      /not found|400|401|403|404/i.test(
+        `${error.message} ${'status' in error ? String(error.status) : ''}`,
+      )
     ) {
       throw new LockedGeneratorError();
     }
     throw error;
   }
   return data.text();
+}
+
+/** Export the current generator from private Storage, never a stale local copy. */
+export async function exportAppHtml(appId: string): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const userId = session?.user.id;
+  if (!userId) throw new LockedGeneratorError();
+  const { data, error } = await supabase.from('apps').select('*').eq('id', appId).maybeSingle();
+  if (error) throw error;
+  if (!data || data.kind !== 'integrated' || !data.html_path) throw new LockedGeneratorError();
+  const html = await inlineVendorResources(await downloadAppHtml(data.html_path));
+  const {
+    data: { session: currentSession },
+  } = await supabase.auth.getSession();
+  if (currentSession?.user.id !== userId) throw new LockedGeneratorError();
+  return html;
 }
 
 /**

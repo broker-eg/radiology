@@ -12,6 +12,9 @@ export function useProfile() {
     queryKey: profileKey(userId),
     queryFn: () => fetchProfile(userId as string),
     enabled: !!userId,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   });
   const profile = query.data ?? null;
   const isAdmin = profile?.role === 'admin';

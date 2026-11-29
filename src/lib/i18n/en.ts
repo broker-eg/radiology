@@ -20,9 +20,7 @@ export const en = {
   brand: {
     name: 'Radiology Reporting Suite',
     short: 'Radiology Suite',
-    editedBy: 'Edited by ',
     footer: 'Structured reporting suite',
-    footerEditedBy: 'edited by ',
     loading: 'Loading the suite',
     loadingUsers: 'Loading users',
   },
@@ -247,7 +245,7 @@ export const en = {
     installed: 'Installed — start it from its icon, online or offline.',
     fileTitle: 'Keep a copy outside the browser',
     fileBody:
-      'Save as file writes a standalone .html you can open in any browser, or copy to another computer. No account needed.',
+      'While connected, use Save as file to export an authorized generator as a standalone .html. The exported file opens without an account or connection.',
     downloadForOffline: 'Download for offline',
     availableOffline: 'Available offline',
     downloadingOne: 'Downloading…',

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { downloadAppHtml } from '@/features/catalog/api/catalogService';
+import { canDownloadApp } from '@/features/catalog/lib/access';
 import { t } from '@/lib/i18n';
 import { isOnline } from '@/lib/network';
 import { queryClient } from '@/lib/queryClient';
@@ -150,10 +151,8 @@ function pump() {
 }
 
 /** Saves generators on this device (skips ones already queued). Returns how many were queued. */
-export function downloadApps(apps: SuiteApp[]): number {
-  const fresh = apps.filter(
-    (a) => a.kind === 'integrated' && !!a.htmlPath && !progress.pending.has(a.id),
-  );
+export function downloadApps(apps: SuiteApp[], hasPro: boolean): number {
+  const fresh = apps.filter((a) => canDownloadApp(a, hasPro) && !progress.pending.has(a.id));
   if (!fresh.length) return 0;
   void requestPersistentStorage();
   queue.push(...fresh);

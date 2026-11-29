@@ -1,18 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/app/providers/authContext';
-import { listAppHtmlSizes } from '@/features/catalog/api/catalogService';
+import { useProfile } from '@/features/auth/hooks/useProfile';
+import {
+  exportAppHtml,
+  listAppHtmlSizes,
+  LockedGeneratorError,
+} from '@/features/catalog/api/catalogService';
+import { useApps } from '@/features/catalog/hooks/useCatalog';
+import { canUseSavedApp } from '@/features/catalog/lib/access';
 import { t } from '@/lib/i18n';
 import { useOnline } from '@/lib/network';
 import { toast } from '@/lib/toast';
 import type { OfflineApp, SuiteApp } from '@/types/domain';
-import {
-  listOfflineApps,
-  readOfflineApp,
-  removeOfflineApp,
-  storageEstimate,
-} from '../api/offlineStore';
-import { inlineVendorResources } from '../api/vendorStore';
+import { listOfflineApps, removeOfflineApp, storageEstimate } from '../api/offlineStore';
 import { offlineKeys, warmVendorResources } from '../lib/downloads';
 import { htmlFileName } from '../lib/format';
 
@@ -26,8 +27,6 @@ export function useConnected(): boolean {
   return online && !offline;
 }
 
-const toMap = (list: OfflineApp[]) => new Map(list.map((e) => [e.appId, e]));
-
 /** Generators saved on this device. Local reads: they run with or without a connection. */
 export function useOfflineLibrary() {
   return useQuery({
@@ -40,13 +39,19 @@ export function useOfflineLibrary() {
 
 /** The same list keyed by app id, for "is this one saved?" checks. */
 export function useOfflineMap() {
-  return useQuery({
-    queryKey: offlineKeys.library,
-    queryFn: listOfflineApps,
-    networkMode: 'always',
-    staleTime: 0,
-    select: toMap,
-  });
+  const library = useOfflineLibrary();
+  const { hasPro } = useProfile();
+  const { data: apps } = useApps();
+  const data = useMemo(() => {
+    if (!library.data) return undefined;
+    const byId = new Map(apps?.map((a) => [a.id, a]));
+    return new Map(
+      library.data
+        .filter((entry) => canUseSavedApp(entry, byId.get(entry.appId), hasPro, apps !== undefined))
+        .map((entry) => [entry.appId, entry]),
+    );
+  }, [library.data, apps, hasPro]);
+  return { data };
 }
 
 export function useStorageEstimate() {
@@ -89,15 +94,17 @@ export function useRemoveOffline() {
 }
 
 /**
- * Saves a downloaded generator as a standalone .html file (Downloads / Files): it opens in any
- * browser, with no account and no connection — its CDN files are written into the page.
+ * Exports a standalone .html file. A new export requires a live Storage permission check;
+ * the actual file then opens without an account or a connection.
  */
 export function useSaveFile() {
+  const connected = useConnected();
+  const { data: saved } = useOfflineMap();
   return useMutation({
     mutationFn: async (entry: OfflineApp) => {
-      const saved = await readOfflineApp(entry.appId);
-      if (!saved) throw new Error(t().offline.missing);
-      const html = await inlineVendorResources(saved.html);
+      if (!connected) throw new Error(t().offline.needsConnection);
+      if (!saved?.has(entry.appId)) throw new LockedGeneratorError();
+      const html = await exportAppHtml(entry.appId);
       const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const a = document.createElement('a');
       a.href = url;
@@ -116,11 +123,7 @@ export function useSaveFile() {
  * the rest need are on the device. Runs only on fresh data (never on the offline copy of the
  * catalog or profile).
  */
-export function useOfflineHousekeeping(
-  apps: SuiteApp[],
-  canLaunch: (app: SuiteApp) => boolean,
-  fresh: boolean,
-) {
+export function useOfflineHousekeeping(apps: SuiteApp[], hasPro: boolean, fresh: boolean) {
   const qc = useQueryClient();
   const { data: saved } = useOfflineLibrary();
   const removing = useRef(new Set<string>());
@@ -130,7 +133,7 @@ export function useOfflineHousekeeping(
     const stale = saved.filter((e) => {
       if (removing.current.has(e.appId)) return false;
       const app = byId.get(e.appId);
-      return !app || app.kind !== 'integrated' || !app.htmlPath || !canLaunch(app);
+      return !canUseSavedApp(e, app, hasPro, true);
     });
     const staleIds = new Set(stale.map((e) => e.appId));
     void warmVendorResources(saved.filter((e) => !staleIds.has(e.appId)));
@@ -143,8 +146,9 @@ export function useOfflineHousekeeping(
           list.filter((e) => !gone.has(e.appId)),
         );
         void qc.invalidateQueries({ queryKey: offlineKeys.storage });
+        stale.forEach((e) => removing.current.delete(e.appId));
         toast.info(t().offline.pruned(stale.length));
       },
     );
-  }, [apps, canLaunch, fresh, saved, qc]);
+  }, [apps, hasPro, fresh, saved, qc]);
 }

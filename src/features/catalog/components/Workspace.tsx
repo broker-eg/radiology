@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ExternalLink, Loader2, Lock, Maximize2, WifiOff } from 'lucide-react';
+import { useConnected } from '@/features/offline/hooks/useOffline';
 import { useT } from '@/lib/i18n';
 import { toast } from '@/lib/toast';
 import type { SuiteApp } from '@/types/domain';
@@ -25,6 +26,7 @@ export function Workspace({
   onClose: () => void;
 }) {
   const t = useT();
+  const connected = useConnected();
   const html = useAppHtml(app, allowed);
   const frameWrap = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -44,7 +46,8 @@ export function Workspace({
   }, []);
 
   const openTab = () => {
-    openGeneratorTab(app.name, () => fetchAppHtmlForTab(app)).catch((err: unknown) =>
+    if (!allowed) return;
+    openGeneratorTab(app.name, () => fetchAppHtmlForTab(app, connected)).catch((err: unknown) =>
       toast.error(err),
     );
   };
@@ -79,7 +82,7 @@ export function Workspace({
           type="button"
           onClick={() => void frameWrap.current?.requestFullscreen?.()}
           className="btn-ghost hidden px-2.5 sm:inline-flex"
-          disabled={!html.data}
+          disabled={locked || !html.data}
         >
           <Maximize2 className="h-4 w-4" />
           {t.workspace.fullScreen}
@@ -88,7 +91,7 @@ export function Workspace({
           type="button"
           onClick={openTab}
           className="btn-quiet px-2.5"
-          disabled={!html.data}
+          disabled={locked || !html.data}
           aria-label={t.workspace.newTab}
         >
           <ExternalLink className="flip-rtl h-4 w-4" />
@@ -124,7 +127,7 @@ export function Workspace({
             )}
           </div>
         )}
-        {html.data && (
+        {!locked && !html.isError && html.data && (
           <iframe
             title={app.name}
             srcDoc={html.data}

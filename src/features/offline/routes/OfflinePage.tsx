@@ -22,6 +22,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { useProfile } from '@/features/auth/hooks/useProfile';
 import { Workspace } from '@/features/catalog/components/Workspace';
 import { useApps } from '@/features/catalog/hooks/useCatalog';
+import { canAccessTier, canDownloadApp, canUseSavedApp } from '@/features/catalog/lib/access';
 import { useT } from '@/lib/i18n';
 import { useInstallState } from '@/lib/pwa';
 import { cn, formatDate } from '@/lib/utils';
@@ -105,16 +106,26 @@ export function OfflinePage() {
   const location = useLocation();
 
   const apps = useMemo(() => appsQ.data ?? [], [appsQ.data]);
-  const saved = useMemo(() => library.data ?? [], [library.data]);
-  const canLaunch = useCallback((app: SuiteApp) => hasPro || app.tier === 'free', [hasPro]);
-  useOfflineHousekeeping(apps, canLaunch, connected && appsQ.isFetchedAfterMount && profileFresh);
+  const canLaunch = useCallback((app: SuiteApp) => canAccessTier(app.tier, hasPro), [hasPro]);
+  useOfflineHousekeeping(
+    apps,
+    hasPro,
+    connected && appsQ.isSuccess && appsQ.isFetchedAfterMount && profileFresh,
+  );
 
   const byId = useMemo(() => new Map(apps.map((a) => [a.id, a])), [apps]);
+  const catalogAvailable = appsQ.data !== undefined;
+  const saved = useMemo(
+    () =>
+      (library.data ?? []).filter((entry) =>
+        canUseSavedApp(entry, byId.get(entry.appId), hasPro, catalogAvailable),
+      ),
+    [library.data, byId, hasPro, catalogAvailable],
+  );
   const savedById = useMemo(() => new Map(saved.map((e) => [e.appId, e])), [saved]);
   const integrated = apps.filter((a) => a.kind === 'integrated' && !!a.htmlPath);
-  // What this account may keep offline. Anything already saved counts too: offline, the plan
-  // may not be known yet, and a saved generator opens regardless.
-  const downloadable = integrated.filter((a) => canLaunch(a) || savedById.has(a.id));
+  // Downloads never grant additional access beyond the current account's plan.
+  const downloadable = integrated.filter((a) => canDownloadApp(a, hasPro));
   const lockedCount = integrated.length - downloadable.length;
   const externalCount = apps.length - integrated.length;
   const notSaved = downloadable.filter((a) => !savedById.has(a.id));
@@ -260,7 +271,7 @@ export function OfflinePage() {
                   <button
                     type="button"
                     className="btn-primary touch:min-h-11"
-                    onClick={() => downloadApps(notSaved)}
+                    onClick={() => downloadApps(notSaved, hasPro)}
                   >
                     <HardDriveDownload className="h-4 w-4" aria-hidden />
                     {saved.length
@@ -277,7 +288,7 @@ export function OfflinePage() {
                   <button
                     type="button"
                     className="btn-quiet touch:min-h-11"
-                    onClick={() => downloadApps(outdated)}
+                    onClick={() => downloadApps(outdated, hasPro)}
                   >
                     <RefreshCw className="h-4 w-4" aria-hidden />
                     {t.offline.updateAll(outdated.length)}
@@ -391,11 +402,11 @@ export function OfflinePage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-                      {isOutdated && app && connected && (
+                      {isOutdated && app && canDownloadApp(app, hasPro) && connected && (
                         <button
                           type="button"
                           className="btn-ghost px-2.5"
-                          onClick={() => downloadApps([app])}
+                          onClick={() => downloadApps([app], hasPro)}
                           disabled={updating}
                           aria-label={t.offline.update}
                           title={t.offline.update}
@@ -410,8 +421,9 @@ export function OfflinePage() {
                         type="button"
                         className="btn-ghost px-2.5"
                         onClick={() => saveFile.mutate(entry)}
+                        disabled={!connected || saveFile.isPending}
                         aria-label={t.offline.saveFile}
-                        title={t.offline.saveFile}
+                        title={connected ? t.offline.saveFile : t.offline.needsConnection}
                       >
                         <FileDown className="h-4 w-4" aria-hidden />
                       </button>
@@ -476,7 +488,7 @@ export function OfflinePage() {
                       <button
                         type="button"
                         className="btn-quiet shrink-0 px-3 py-1.5"
-                        onClick={() => downloadApps([app])}
+                        onClick={() => downloadApps([app], hasPro)}
                         disabled={!connected || pending}
                         title={connected ? undefined : t.offline.needsConnection}
                       >
@@ -533,9 +545,7 @@ export function OfflinePage() {
         </div>
       </main>
 
-      {runApp && (
-        <Workspace app={runApp} allowed={!!runEntry || canLaunch(runApp)} onClose={closeApp} />
-      )}
+      {runApp && <Workspace app={runApp} allowed={canLaunch(runApp)} onClose={closeApp} />}
     </div>
   );
 }

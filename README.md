@@ -1,8 +1,7 @@
 # Radiology Reporting Suite
 
-Structured radiology report generators (CT, MRI, ultrasound, X-ray, fluoroscopy) edited by
-Dr. Yasser Shalaby, MD — rebuilt from a single 75 MB offline HTML file into a React app on
-GitHub Pages with a Supabase backend.
+Structured radiology report generators (CT, MRI, ultrasound, X-ray, fluoroscopy) — rebuilt
+from a single 75 MB offline HTML file into a React app on GitHub Pages with a Supabase backend.
 
 - **93 generators** in 12 body regions: 87 run inside the suite (sandboxed), 6 open AWS Quick.
 - **Accounts & plans**: anyone can sign up on **Free**; **Pro** unlocks every generator.
@@ -27,9 +26,9 @@ GitHub Pages with a Supabase backend.
 - **Offline** (`#/offline`, the _Offline_ tab / download button in the header): download one
   generator (details sheet → _Download for offline_) or every generator on your plan at once,
   with sizes and progress. Downloads open with no connection, refresh themselves when opened
-  online (or _Update_ on the Offline page), and _Save as file_ exports a standalone `.html` that
-  opens in any browser without an account. The service worker precaches the whole built app,
-  so after one visit the suite itself starts offline — signed in from the saved session even
+  online (or _Update_ on the Offline page), and _Save as file_ checks access online before
+  exporting a standalone `.html` that opens in any browser without an account. The service
+  worker precaches the whole built app, so after one visit the suite itself starts offline — signed in from the saved session even
   when the access token has expired. Downloads of generators that left your plan or the catalog
   are removed on the next online visit; signing out removes all of them.
 
@@ -46,6 +45,7 @@ Everything runs inside the Nix shell — nothing is installed globally.
 nix develop                     # or: direnv allow (uses .envrc)
 pnpm install
 pnpm dev                        # http://localhost:5173 — talks to the real Supabase project
+pnpm test                       # access rule regression tests
 pnpm typecheck && pnpm lint     # must be green
 pnpm build                      # production bundle in dist/
 ```
@@ -107,7 +107,7 @@ The original offline file is not in git. To re-run the import:
 node scripts/extract-legacy.mjs <legacy.html> legacy-extract src/assets/branding
 node scripts/build-seed-sql.mjs legacy-extract/catalog.json > supabase/seed.sql
 SUPABASE_URL=… SUPABASE_TOKEN=<admin access token> node scripts/seed-remote.mjs legacy-extract
-scripts/make-icons.sh            # re-render the app icons from public/*.svg
+scripts/make-icons.sh            # re-render app icons from the logo JPEG
 ```
 
 18 of the AWS Quick generators were later recovered as standalone HTML
@@ -120,9 +120,9 @@ then `node scripts/supabase-api.mjs file supabase/migrations/20261122223719_inte
 lines and move those apps out of Duplicates & Cloud Mirrors into their regions).
 The script lists the three archive files that hold the wrong generator and are deliberately skipped.
 
-The extractor writes the branding images as JPEG; the app ships WebP. Re-encode with
-`nix shell --inputs-from . nixpkgs#libwebp -c cwebp -q 72 hero.jpg -o hero.webp` (portrait:
-`-resize 160 160`) and delete the JPEGs.
+The extractor writes the medical images as JPEG; the app ships these as WebP. Re-encode with
+`nix shell --inputs-from . nixpkgs#libwebp -c cwebp -q 72 hero.jpg -o hero.webp` and delete
+the extracted JPEGs. The LUMIRAD logo is maintained separately.
 
 ## Layout
 
@@ -138,5 +138,5 @@ src/features/onboarding/        the arrow tour (CoachTour)
 src/features/offline/           downloads (Cache Storage store, queue, Offline page)
 src/lib/                        supabase client, query client (+ persistence), toast, PWA, theme
 src/lib/i18n/                   en.ts (source of truth) + ar.ts — every interface string
-src/assets/fonts/               self-hosted Archivo, Plex Arabic, signature-subset Newsreader
+src/assets/fonts/               self-hosted Archivo and Plex Arabic
 ```

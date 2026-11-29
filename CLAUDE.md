@@ -27,7 +27,7 @@ Read `README.md` first (what the app is, plans/roles, deploy). This file is the 
   `scripts/lib/management-api.mjs` (service key fetched with the same token, never printed) —
   see `scripts/import-quick-apps.mjs`.
   Ship order for a feature: migrate → verify → push `main` (deploys) → check the live page.
-- Verify a change: `pnpm typecheck && pnpm lint` green, plus `scripts/rls_check.sql` after
+- Verify a change: `pnpm test && pnpm typecheck && pnpm lint` green, plus `scripts/rls_check.sql` after
   any schema/RLS change.
 
 ## Architecture
@@ -83,7 +83,7 @@ Read `README.md` first (what the app is, plans/roles, deploy). This file is the 
   `features/offline/api/vendorStore.ts` keeps one copy of each in Cache Storage
   `radiology-vendor-v1` (shared, public, kept on sign-out) and `fetchAppHtml` writes them into
   the generator's HTML before it renders — without that, offline generators open unstyled.
-  Downloads cache them too, and _Save as file_ exports the inlined page. `cdn.tailwindcss.com`
+  Downloads cache them too, and _Save as file_ rechecks Storage access online before exporting the inlined page. `cdn.tailwindcss.com`
   sends no CORS header, so `public/vendor/tailwindcss-play-3.4.17.js` is a byte-identical copy
   (precached); a generator on another Tailwind CDN version needs its own copy in `BUNDLED`.
   Offline with an expired token, `AuthProvider` runs from the stored session (`readStoredSession`,
@@ -100,10 +100,9 @@ Read `README.md` first (what the app is, plans/roles, deploy). This file is the 
 - Migrations are forward-only once applied; keep local filenames equal to the remote
   version (`supabase/migrations/<version>_<name>.sql`).
 - Design language ("reading room"; light theme = "lightbox"): grayscale film tones on navy;
-  cyan = interactive/focus/tour arrows, gold = Pro + the editor's signature. Metadata goes in
+  cyan = interactive/focus/tour arrows, gold = Pro. Metadata goes in
   image corners (`components/Viewport`) like DICOM annotations. Archivo (with width axis),
-  IBM Plex Sans Arabic for Arabic glyphs only, Newsreader italic for the signature only (its
-  font file is subset to the signature's letters — re-subset if that text changes).
+  IBM Plex Sans Arabic for Arabic glyphs only.
 - Viewport vocabulary, each piece carrying meaning: the hero search sits on the cyan
   _localizer line_ (a PACS slice-position line, brightens on focus); `Viewport scale` draws the
   trailing-edge calibration ruler on large viewports; body regions show _series thumbnails_

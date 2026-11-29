@@ -30,6 +30,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test
       - run: pnpm lint
       # VITE_* come from the committed .env.production (public URL + publishable key — RLS is
       # the security boundary). A relative base works under https://<owner>.github.io/<repo>/.

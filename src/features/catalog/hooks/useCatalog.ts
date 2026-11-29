@@ -32,7 +32,13 @@ export function useCategories() {
 }
 
 export function useApps() {
-  return useQuery({ queryKey: catalogKeys.apps, queryFn: listApps });
+  return useQuery({
+    queryKey: catalogKeys.apps,
+    queryFn: listApps,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
+  });
 }
 
 // Module-level so React Query memoizes the Set (an inline select rebuilds it every render).

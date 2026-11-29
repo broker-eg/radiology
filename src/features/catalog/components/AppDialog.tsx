@@ -3,6 +3,7 @@ import { ExternalLink, ImageIcon, Link2, Lock, Pencil, Star, Trash2 } from 'luci
 import { Dialog } from '@/components/Dialog';
 import { Viewport } from '@/components/Viewport';
 import { OfflineToggle } from '@/features/offline/components/OfflineBits';
+import { useConnected } from '@/features/offline/hooks/useOffline';
 import { useT } from '@/lib/i18n';
 import { toast } from '@/lib/toast';
 import { cn, copyToClipboard } from '@/lib/utils';
@@ -46,6 +47,7 @@ export function AppDialog({
   deleting,
 }: AppDialogProps) {
   const t = useT();
+  const connected = useConnected();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const onIntentRef = useRef(onIntent);
   onIntentRef.current = onIntent;
@@ -69,7 +71,7 @@ export function AppDialog({
   if (app.status === 'Draft') facts.push([t.app.factStatus, t.app.draft]);
 
   const openTab = () =>
-    openGeneratorTab(app.name, () => fetchAppHtmlForTab(app)).catch((err: unknown) =>
+    openGeneratorTab(app.name, () => fetchAppHtmlForTab(app, connected)).catch((err: unknown) =>
       toast.error(err),
     );
   const primary = !locked && (

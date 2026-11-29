@@ -1,8 +1,9 @@
 import { queryClient } from '@/lib/queryClient';
 import type { SuiteApp } from '@/types/domain';
+import { exportAppHtml } from '../api/catalogService';
 import { htmlQuery } from '../hooks/useCatalog';
 
-/** Loads a generator's HTML through the shared query cache (no refetch if already open). */
-export function fetchAppHtmlForTab(app: SuiteApp): Promise<string> {
-  return queryClient.fetchQuery(htmlQuery(app));
+/** A new standalone tab checks Storage permissions when connected; offline uses the saved copy. */
+export function fetchAppHtmlForTab(app: SuiteApp, connected: boolean): Promise<string> {
+  return connected ? exportAppHtml(app.id) : queryClient.fetchQuery(htmlQuery(app));
 }

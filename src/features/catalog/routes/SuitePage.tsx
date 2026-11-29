@@ -30,6 +30,7 @@ import {
   usePrefetchAppHtml,
   useToggleFavorite,
 } from '../hooks/useCatalog';
+import { canAccessTier } from '../lib/access';
 import { coverOf } from '../lib/cover';
 import {
   countByRegion,
@@ -100,10 +101,14 @@ export function SuitePage() {
     return covers;
   }, [apps]);
 
-  const canLaunch = useCallback((app: SuiteApp) => hasPro || app.tier === 'free', [hasPro]);
+  const canLaunch = useCallback((app: SuiteApp) => canAccessTier(app.tier, hasPro), [hasPro]);
   const prefetch = usePrefetchAppHtml(canLaunch);
   const offlineIds = offlineQ.data;
-  useOfflineHousekeeping(apps, canLaunch, connected && appsQ.isFetchedAfterMount && profileFresh);
+  useOfflineHousekeeping(
+    apps,
+    hasPro,
+    connected && appsQ.isSuccess && appsQ.isFetchedAfterMount && profileFresh,
+  );
   const patch = useCallback((p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p })), []);
   const ctx = useMemo(() => ({ favorites, canLaunch }), [favorites, canLaunch]);
   const filtered = useMemo(() => filterApps(apps, filters, ctx), [apps, filters, ctx]);
@@ -513,11 +518,7 @@ export function SuitePage() {
       </main>
 
       <footer className="border-t border-ink-700 px-4 py-6 text-center text-sm text-film-500">
-        {t.brand.footer}{' '}
-        <span className="font-serif italic text-caliper/80">
-          <span className="rtl:font-sans rtl:not-italic">{t.brand.footerEditedBy}</span>
-          <span dir="ltr">Dr. Yasser Shalaby, MD</span>
-        </span>
+        {t.brand.footer}
       </footer>
 
       {/* Phones/tablets: refinements as a bottom sheet, with the result count on the button. */}

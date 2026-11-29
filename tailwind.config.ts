@@ -6,7 +6,7 @@ import plugin from 'tailwindcss/plugin';
  * "Reading room" tokens. The interface borrows a PACS viewer's discipline: grayscale film
  * tones on reading-room navy, with colour reserved for meaning —
  *   localizer (cyan)  anything you can act on, focus, the active filter, tour arrows
- *   caliper  (gold)   the Pro plan and the editor's signature
+ *   caliper  (gold)   the Pro plan
  *
  * Every colour is a CSS variable (src/styles/index.css) so one set of classes renders both
  * themes: "Reading room" (dark, the default) and "Lightbox" (light — film on a backlit
@@ -49,7 +49,6 @@ export default {
       fontFamily: {
         // Arabic glyphs fall through to Plex Arabic; Latin terms (CT, LI-RADS) stay in Archivo.
         sans: ['Archivo', 'IBM Plex Sans Arabic', ...defaultTheme.fontFamily.sans],
-        serif: ['Newsreader', ...defaultTheme.fontFamily.serif],
       },
       fontSize: {
         // Classical scale (Bringhurst): 12 · 14 · 16 · 18 · 21 · 24 · 36 · 48

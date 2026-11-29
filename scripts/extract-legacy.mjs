@@ -7,7 +7,7 @@
 //   <outDir>/catalog.json        app metadata (no base64 blobs)
 //   <outDir>/html/<id>.html      decoded integrated report generators
 //   <outDir>/covers/<id>.jpg     app cover images
-//   <brandingAssetsDir>/portrait.jpg, hero.jpg, fallback-cover.jpg
+//   <brandingAssetsDir>/hero.jpg, fallback-cover.jpg
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -109,12 +109,7 @@ fs.writeFileSync(
   JSON.stringify({ apps: catalog, folderMeta, categories, synonyms, orphanHtml }, null, 2),
 );
 
-// Branding images: the portrait appears in the entry gate <img>, the hero/fallback are consts.
-const portrait = src.match(
-  /<img src="(data:image\/jpeg;base64,[A-Za-z0-9+/=]+)" alt="Dr\. Yasser Shalaby, MD"/,
-);
-if (!portrait) throw new Error('portrait not found');
-fs.writeFileSync(path.join(brandDir, 'portrait.jpg'), dataUrlToBuffer(portrait[1]).buf);
+// Medical imagery used for the hero and fallback covers.
 fs.writeFileSync(
   path.join(brandDir, 'hero.jpg'),
   dataUrlToBuffer(stringConst('DEFAULT_HERO_COVER')).buf,

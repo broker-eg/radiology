@@ -2,10 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2, WifiOff } from 'lucide-react';
 import heroUrl from '@/assets/branding/hero.webp';
-import portraitUrl from '@/assets/branding/portrait.webp';
+import logoUrl from '@/assets/branding/logo.jpeg';
 import { InstallButton } from '@/components/InstallButton';
 import { QuickPreferences } from '@/components/Preferences';
-import { Signature } from '@/components/Signature';
 import { Viewport } from '@/components/Viewport';
 import { t as messages, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/network';
@@ -88,17 +87,16 @@ export function AuthScreen() {
         }
       >
         {/* The title block sits inset from the corner, clear of the corner annotations. */}
-        <div className="absolute bottom-5 end-5 start-5 flex items-end gap-3 sm:bottom-10 sm:end-10 sm:start-10 sm:gap-4 lg:bottom-14 lg:start-14">
+        <div className="absolute bottom-5 end-5 start-5 flex items-center gap-3 sm:bottom-10 sm:end-10 sm:start-10 sm:gap-4 lg:bottom-14 lg:start-14">
           <img
-            src={portraitUrl}
-            alt="Dr. Yasser Shalaby, MD"
-            className="h-14 w-14 shrink-0 rounded-sm object-cover object-top ring-1 ring-caliper/50 sm:h-[4.5rem] sm:w-[4.5rem]"
+            src={logoUrl}
+            alt="LUMIRAD"
+            className="h-20 w-20 shrink-0 rounded-md object-contain sm:h-28 sm:w-28"
           />
           <div className="min-w-0">
             <h1 className="type-condensed text-3xl font-semibold leading-none text-film-50 [text-shadow:0_2px_12px_rgb(0_0_0/0.6)] sm:text-5xl lg:text-[3.5rem]">
               {t.brand.name}
             </h1>
-            <Signature className="mt-1.5 text-base [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] sm:mt-2 sm:text-lg" />
           </div>
         </div>
       </Viewport>

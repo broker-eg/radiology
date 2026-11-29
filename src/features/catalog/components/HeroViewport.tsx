@@ -1,6 +1,5 @@
 import { forwardRef } from 'react';
 import { Search, X } from 'lucide-react';
-import { Signature } from '@/components/Signature';
 import { Viewport } from '@/components/Viewport';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -66,7 +65,6 @@ export const HeroViewport = forwardRef<HTMLInputElement, HeroViewportProps>(func
             <h1 className="type-condensed text-[1.75rem] font-semibold leading-none text-film-50 [text-shadow:0_2px_12px_rgb(0_0_0/0.6)] sm:text-5xl lg:text-[3.5rem]">
               {t.brand.name}
             </h1>
-            <Signature className="mt-1.5 text-[15px] [text-shadow:0_1px_6px_rgb(0_0_0/0.8)] sm:mt-2 sm:text-lg" />
           </div>
           <div className="annot hidden text-end sm:block">
             <p>{t.suite.annotGenerators(total)}</p>

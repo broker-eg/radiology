@@ -1,5 +1,7 @@
 import { CircleArrowDown, CircleCheck, Download, Loader2, WifiOff } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
+import { useProfile } from '@/features/auth/hooks/useProfile';
+import { canDownloadApp } from '@/features/catalog/lib/access';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { SuiteApp } from '@/types/domain';
@@ -26,9 +28,10 @@ export function OfflineToggle({ app }: { app: SuiteApp }) {
   const t = useT();
   const connected = useConnected();
   const { data: saved } = useOfflineMap();
+  const { hasPro } = useProfile();
   const progress = useDownloadProgress();
   const remove = useRemoveOffline();
-  if (!offlineSupported() || app.kind !== 'integrated' || !app.htmlPath) return null;
+  if (!offlineSupported() || !canDownloadApp(app, hasPro)) return null;
 
   const entry = saved?.get(app.id);
   if (progress.pending.has(app.id)) {
@@ -59,7 +62,7 @@ export function OfflineToggle({ app }: { app: SuiteApp }) {
       type="button"
       className="btn-ghost"
       aria-pressed={false}
-      onClick={() => downloadApps([app])}
+      onClick={() => downloadApps([app], hasPro)}
       disabled={!connected}
       title={connected ? undefined : t.offline.needsConnection}
     >

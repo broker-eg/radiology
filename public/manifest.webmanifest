@@ -1,7 +1,7 @@
 {
   "name": "Radiology Reporting Suite",
   "short_name": "Radiology",
-  "description": "Structured radiology report generators for CT, MRI, ultrasound, X-ray and fluoroscopy — edited by Dr. Yasser Shalaby, MD.",
+  "description": "Structured radiology report generators for CT, MRI, ultrasound, X-ray and fluoroscopy.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -18,7 +18,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    }
   ]
 }

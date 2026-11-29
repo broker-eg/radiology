@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { CircleHelp, HardDriveDownload } from 'lucide-react';
-import portraitUrl from '@/assets/branding/portrait.webp';
+import logoUrl from '@/assets/branding/logo-mark.png';
 import { useProfile } from '@/features/auth/hooks/useProfile';
 import { OfflineBanner } from '@/features/offline/components/OfflineBits';
 import { useOfflineMap } from '@/features/offline/hooks/useOffline';
@@ -38,22 +38,16 @@ export function SiteHeader({ search, showSearch = false }: SiteHeaderProps) {
           className={cn('flex min-w-0 items-center gap-2.5', searching && 'max-sm:hidden')}
         >
           <img
-            src={portraitUrl}
+            src={logoUrl}
             alt=""
             width={36}
             height={36}
-            className="h-9 w-9 shrink-0 rounded-sm object-cover object-top ring-1 ring-caliper/40"
+            className="h-9 w-9 shrink-0 rounded-md object-contain"
           />
           <span className="min-w-0 leading-tight">
             <span className="type-condensed block truncate text-lg font-semibold text-film-50">
               <span className="sm:hidden">{t.brand.short}</span>
               <span className="hidden sm:inline">{t.brand.name}</span>
-            </span>
-            <span
-              className="hidden truncate font-serif text-sm italic text-caliper sm:block"
-              dir="ltr"
-            >
-              Dr. Yasser Shalaby, MD
             </span>
           </span>
         </NavLink>
