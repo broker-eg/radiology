@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   canAccessTier,
+  catalogForPlan,
   canDownloadApp,
   canUseSavedApp,
 } from '../src/features/catalog/lib/access.ts';
@@ -10,6 +11,22 @@ const freeApp = { id: 'free', tier: 'free', kind: 'integrated', htmlPath: 'free.
 const proApp = { id: 'pro', tier: 'pro', kind: 'integrated', htmlPath: 'pro.html' };
 const savedFree = { appId: freeApp.id, tier: freeApp.tier, htmlPath: freeApp.htmlPath };
 const savedPro = { appId: proApp.id, tier: proApp.tier, htmlPath: proApp.htmlPath };
+
+test('Free users see only Free apps, including in a previously cached full catalog', () => {
+  assert.deepEqual(catalogForPlan([freeApp, proApp], false), [freeApp]);
+  assert.deepEqual(catalogForPlan([freeApp, proApp], true), [freeApp, proApp]);
+  assert.deepEqual(catalogForPlan([proApp], false), []);
+});
+
+test('Listing and download eligibility follow the same plan', () => {
+  for (const hasPro of [false, true]) {
+    const apps = [freeApp, proApp];
+    assert.deepEqual(
+      catalogForPlan(apps, hasPro),
+      apps.filter((app) => canDownloadApp(app, hasPro)),
+    );
+  }
+});
 
 test('Free accounts can download Free integrated apps only', () => {
   assert.equal(canAccessTier('free', false), true);

@@ -7,7 +7,6 @@ import {
   FileDown,
   HardDriveDownload,
   Loader2,
-  Lock,
   MonitorDown,
   Play,
   RefreshCw,
@@ -114,19 +113,19 @@ export function OfflinePage() {
   );
 
   const byId = useMemo(() => new Map(apps.map((a) => [a.id, a])), [apps]);
-  const catalogAvailable = appsQ.data !== undefined;
+  const catalogAvailable = connected || appsQ.data !== undefined;
+  const showPro = hasPro && (!connected || profileFresh);
   const saved = useMemo(
     () =>
       (library.data ?? []).filter((entry) =>
-        canUseSavedApp(entry, byId.get(entry.appId), hasPro, catalogAvailable),
+        canUseSavedApp(entry, byId.get(entry.appId), showPro, catalogAvailable),
       ),
-    [library.data, byId, hasPro, catalogAvailable],
+    [library.data, byId, showPro, catalogAvailable],
   );
   const savedById = useMemo(() => new Map(saved.map((e) => [e.appId, e])), [saved]);
   const integrated = apps.filter((a) => a.kind === 'integrated' && !!a.htmlPath);
   // Downloads never grant additional access beyond the current account's plan.
   const downloadable = integrated.filter((a) => canDownloadApp(a, hasPro));
-  const lockedCount = integrated.length - downloadable.length;
   const externalCount = apps.length - integrated.length;
   const notSaved = downloadable.filter((a) => !savedById.has(a.id));
   const outdated = downloadable.filter((a) => {
@@ -507,21 +506,11 @@ export function OfflinePage() {
           </section>
         )}
 
-        {(lockedCount > 0 || externalCount > 0) && (
-          <div className="mt-6 space-y-1.5 text-sm text-film-500">
-            {lockedCount > 0 && (
-              <p className="flex items-start gap-2">
-                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-caliper" aria-hidden />
-                {t.offline.lockedNote(lockedCount)}
-              </p>
-            )}
-            {externalCount > 0 && (
-              <p className="flex items-start gap-2">
-                <ExternalLink className="flip-rtl mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />
-                {t.offline.externalNote}
-              </p>
-            )}
-          </div>
+        {externalCount > 0 && (
+          <p className="mt-6 flex items-start gap-2 text-sm text-film-500">
+            <ExternalLink className="flip-rtl mt-1 h-3.5 w-3.5 shrink-0" aria-hidden />
+            {t.offline.externalNote}
+          </p>
         )}
 
         <div className="mt-10 grid gap-4 md:grid-cols-2">

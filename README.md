@@ -19,8 +19,8 @@ from a single 75 MB offline HTML file into a React app on GitHub Pages with a Su
   whole interface to right-to-left; catalog text from the database stays as written.
 - **Phone-first**: compact generator rows, a search that moves into the header as you scroll,
   filters in a bottom sheet, the Launch button pinned in the details sheet, 40 px+ touch targets.
-- **Fast on repeat visits**: the catalog paints from the last visit's copy while it refreshes;
-  opened generators are kept on the device per version; covers, fonts and the app shell are
+- **Fast on repeat visits**: the catalog is revalidated online and cached per account and plan
+  for offline use; opened generators are kept on the device per version; covers, fonts and the app shell are
   cached by the service worker (slow network → saved shell after 2.5 s). All of it is wiped on
   sign-out.
 - **Offline** (`#/offline`, the _Offline_ tab / download button in the header): download one
@@ -58,16 +58,19 @@ public by design. For a different project, copy `.env.example` to `.env.local`.
 
 ## Plans, roles and access
 
-|       | Browse catalog | Open Free generators | Open Pro generators | Edit catalog / manage users |
-| ----- | -------------- | -------------------- | ------------------- | --------------------------- |
-| Free  | ✓              | ✓                    | –                   | –                           |
-| Pro   | ✓              | ✓                    | ✓                   | –                           |
-| Admin | ✓              | ✓                    | ✓                   | ✓                           |
+|       | Browse catalog | Open/download Free generators | Open/download Pro generators | Edit catalog / manage users |
+| ----- | -------------- | ----------------------------- | ---------------------------- | --------------------------- |
+| Free  | Free apps only | ✓                             | –                            | –                           |
+| Pro   | All apps       | ✓                             | ✓                            | –                           |
+| Admin | All apps       | ✓                             | ✓                            | ✓                           |
 
 - **The first account that signs up becomes the admin** (bootstrap trigger). Later accounts
   start as Free users. Admins can promote other admins in the Users portal.
-- Plan access is enforced by Supabase, not the UI: Storage RLS only serves a generator's HTML
-  to Pro/admin accounts unless that app's `tier` is `free`.
+- Plan access is enforced by Supabase, not the UI: catalog RLS returns only Free apps to Free
+  accounts, and Storage RLS serves only HTML linked to a visible catalog entry (admins may
+  also access unlinked uploads). Favorites are likewise restricted to the visible catalog.
+  The browser keeps catalog caches separated by account and plan; downloads resolve the
+  current catalog entry before fetching its HTML.
 - Which generators are Free is a per-app setting (admin → app → Edit → Plan). Seeded default:
   _General & Normal Studios_ and _X-Ray & Plain Film_ are Free; everything else is Pro.
 
@@ -79,7 +82,7 @@ Project `jnpkukgwsuvzehwxjxfc` — schema in `supabase/migrations/` (applied):
 - Storage: `app-html` (private, plan-gated generator HTML), `app-covers` (public images).
 - RPCs: `admin_list_users`, `admin_set_plan`, `admin_set_role`, `admin_delete_user` (SECURITY
   DEFINER, admin-only; delete refuses your own account and other admins — remove admin first).
-- RLS smoke test: `scripts/rls_check.sql` (read-only, rolled back).
+- RLS smoke tests: `scripts/rls_check.sql` and `scripts/rls_plan_check.sql` (rolled back).
 
 To push future migrations: `supabase link --project-ref jnpkukgwsuvzehwxjxfc` then
 `pnpm db:push`; regenerate types with `pnpm db:types`. Without the database password, use the

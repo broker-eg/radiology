@@ -146,7 +146,6 @@ export const en = {
     sourceIntegrated: 'In the suite',
     sourceExternal: 'AWS Quick',
     favoritesOnly: 'Favorites only',
-    unlockedOnly: 'Only generators on my plan',
   },
 
   app: {
@@ -236,8 +235,6 @@ export const en = {
     emptyTitle: 'Nothing downloaded yet',
     emptyBody:
       'Download a generator here, or from its details, and it opens even when there’s no connection.',
-    lockedNote: (n: number) =>
-      `${n} Pro ${plural(n, 'generator', 'generators')} can be downloaded on the Pro plan.`,
     externalNote: 'AWS Quick generators run online, so they can’t be downloaded.',
     installTitle: 'Open the suite with no connection',
     installBody:
@@ -302,8 +299,8 @@ export const en = {
     tileBody:
       'Launch opens it inside the suite. Pick the findings and the impression is written for you, ready to copy, print or export to Word. The star keeps it in your favorites.',
     planFreeTitle: 'Your plan: Free',
-    planFreeBody: (u: number, n: number) =>
-      `${u} of ${n} generators are open to you. The ones marked Pro need a Pro account; ask the suite administrator to upgrade you.`,
+    planFreeBody: (n: number) =>
+      `Your catalog shows ${n} Free generators. Ask the suite administrator to upgrade you to Pro to see and download all generators.`,
     planProTitle: 'Your plan: Pro',
     planProBody: (n: number) => `All ${n} generators are open to you.`,
     planAdminTitle: 'You’re the admin',

@@ -27,7 +27,7 @@ Read `README.md` first (what the app is, plans/roles, deploy). This file is the 
   `scripts/lib/management-api.mjs` (service key fetched with the same token, never printed) —
   see `scripts/import-quick-apps.mjs`.
   Ship order for a feature: migrate → verify → push `main` (deploys) → check the live page.
-- Verify a change: `pnpm test && pnpm typecheck && pnpm lint` green, plus `scripts/rls_check.sql` after
+- Verify a change: `pnpm test && pnpm typecheck && pnpm lint` green, plus `scripts/rls_check.sql` and `scripts/rls_plan_check.sql` after
   any schema/RLS change.
 
 ## Architecture
@@ -43,12 +43,13 @@ Read `README.md` first (what the app is, plans/roles, deploy). This file is the 
 
 ## Security model (Supabase)
 
-- RLS on every table. Signed-in users read the catalog; only admins write it.
+- RLS on every table. Free accounts read only Free catalog entries; Pro/admin accounts read all; only admins write it.
 - `profiles.plan` / `profiles.role` change ONLY through `admin_set_plan` / `admin_set_role`
   (SECURITY DEFINER + `is_admin()` check). Users may update only `full_name`, `hero_app_id`
   (column grants).
-- Plan gating is enforced on Storage: `app-html` objects are readable by Pro/admin, or when
-  the app row's `tier = 'free'`.
+- Plan gating is enforced on both catalog and Storage: `app-html` objects are readable only
+  when their integrated catalog row is visible under RLS (admins may also manage unlinked
+  uploads). Downloads resolve a fresh, visible catalog row before reading its HTML.
 - Generators run in `<iframe sandbox>` **without** `allow-same-origin` (see
   `features/catalog/lib/launch.ts`) so uploaded HTML can't read the Supabase session.
 - Accounts are deleted only through `admin_delete_user` (admin-only; never self, never an

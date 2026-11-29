@@ -6,6 +6,7 @@ import {
   exportAppHtml,
   listAppHtmlSizes,
   LockedGeneratorError,
+  pruneGeneratorCache,
 } from '@/features/catalog/api/catalogService';
 import { useApps } from '@/features/catalog/hooks/useCatalog';
 import { canUseSavedApp } from '@/features/catalog/lib/access';
@@ -40,17 +41,21 @@ export function useOfflineLibrary() {
 /** The same list keyed by app id, for "is this one saved?" checks. */
 export function useOfflineMap() {
   const library = useOfflineLibrary();
-  const { hasPro } = useProfile();
+  const connected = useConnected();
+  const { hasPro, isFresh } = useProfile();
+  const showPro = hasPro && (!connected || isFresh);
   const { data: apps } = useApps();
   const data = useMemo(() => {
     if (!library.data) return undefined;
     const byId = new Map(apps?.map((a) => [a.id, a]));
     return new Map(
       library.data
-        .filter((entry) => canUseSavedApp(entry, byId.get(entry.appId), hasPro, apps !== undefined))
+        .filter((entry) =>
+          canUseSavedApp(entry, byId.get(entry.appId), showPro, connected || apps !== undefined),
+        )
         .map((entry) => [entry.appId, entry]),
     );
-  }, [library.data, apps, hasPro]);
+  }, [library.data, apps, showPro, connected]);
   return { data };
 }
 
@@ -127,6 +132,15 @@ export function useOfflineHousekeeping(apps: SuiteApp[], hasPro: boolean, fresh:
   const qc = useQueryClient();
   const { data: saved } = useOfflineLibrary();
   const removing = useRef(new Set<string>());
+  useEffect(() => {
+    if (!fresh) return;
+    const visible = new Set(apps.map((app) => app.id));
+    qc.removeQueries({
+      queryKey: ['app-html'],
+      predicate: (q) => !visible.has(String(q.queryKey[1])),
+    });
+    void pruneGeneratorCache(apps).catch(() => undefined);
+  }, [apps, fresh, qc]);
   useEffect(() => {
     if (!fresh || !saved?.length) return;
     const byId = new Map(apps.map((a) => [a.id, a]));

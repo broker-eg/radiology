@@ -49,8 +49,12 @@ export async function listCategories(): Promise<Category[]> {
   }));
 }
 
-export async function listApps(): Promise<SuiteApp[]> {
-  const { data, error } = await supabase.from('apps').select('*').order('sort_order').order('name');
+export async function listApps(hasPro: boolean): Promise<SuiteApp[]> {
+  const query = supabase.from('apps').select('*');
+  // RLS is authoritative; the explicit Free filter also keeps the client cache plan-scoped.
+  const { data, error } = await (hasPro ? query : query.eq('tier', 'free'))
+    .order('sort_order')
+    .order('name');
   if (error) throw error;
   return data.map(toApp);
 }
@@ -116,6 +120,21 @@ export async function clearGeneratorCache(): Promise<void> {
   }
 }
 
+/** Remove previously opened HTML that no longer belongs to the authorized catalog. */
+export async function pruneGeneratorCache(apps: SuiteApp[]): Promise<void> {
+  const cache = await openGeneratorCache();
+  if (!cache) return;
+  const allowed = new Set(
+    apps.flatMap((app) =>
+      app.kind === 'integrated' && app.htmlPath ? [cachePrefix(app.htmlPath)] : [],
+    ),
+  );
+  const keys = await cache.keys();
+  await Promise.all(
+    keys.filter((key) => !allowed.has(`${key.url.split('?')[0]}?`)).map((key) => cache.delete(key)),
+  );
+}
+
 /** Whatever version of this generator was last opened here (offline: better than nothing). */
 async function anyOpenedVersion(cache: Cache | null, path: string): Promise<string | null> {
   if (!cache) return null;
@@ -174,8 +193,9 @@ async function loadAppHtml(app: SuiteApp): Promise<string> {
       })().catch(() => undefined);
     }
   };
-  const network = downloadAppHtml(path).then((html) => {
-    keep(html); // also when the device copy already won the race below
+  const network = downloadAppHtml(app.id).then(({ app: current, html }) => {
+    // Never label newly downloaded HTML with an older catalog row or version.
+    if (current.htmlPath === path && current.updatedAt === version) keep(html);
     return html;
   });
 
@@ -197,11 +217,23 @@ async function loadAppHtml(app: SuiteApp): Promise<string> {
   ]);
 }
 
-/** Downloads a generator's HTML. Storage RLS refuses pro-tier files to Free accounts. */
-export async function downloadAppHtml(path: string): Promise<string> {
+/** Resolve the current, RLS-visible catalog entry before downloading its private HTML. */
+export async function downloadAppHtml(appId: string): Promise<{ app: SuiteApp; html: string }> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const userId = session?.user.id;
+  if (!userId) throw new LockedGeneratorError();
+  const { data: row, error: catalogError } = await supabase
+    .from('apps')
+    .select('*')
+    .eq('id', appId)
+    .maybeSingle();
+  if (catalogError) throw catalogError;
+  if (!row || row.kind !== 'integrated' || !row.html_path) throw new LockedGeneratorError();
   const { data, error } = await supabase.storage
     .from(HTML_BUCKET)
-    .download(path, {}, { cache: 'no-store' });
+    .download(row.html_path, {}, { cache: 'no-store' });
   if (error) {
     // Storage answers "not found" for objects the caller's policy can't see.
     if (
@@ -213,7 +245,12 @@ export async function downloadAppHtml(path: string): Promise<string> {
     }
     throw error;
   }
-  return data.text();
+  const html = await data.text();
+  const {
+    data: { session: currentSession },
+  } = await supabase.auth.getSession();
+  if (currentSession?.user.id !== userId) throw new LockedGeneratorError();
+  return { app: toApp(row), html };
 }
 
 /** Export the current generator from private Storage, never a stale local copy. */
@@ -223,10 +260,8 @@ export async function exportAppHtml(appId: string): Promise<string> {
   } = await supabase.auth.getSession();
   const userId = session?.user.id;
   if (!userId) throw new LockedGeneratorError();
-  const { data, error } = await supabase.from('apps').select('*').eq('id', appId).maybeSingle();
-  if (error) throw error;
-  if (!data || data.kind !== 'integrated' || !data.html_path) throw new LockedGeneratorError();
-  const html = await inlineVendorResources(await downloadAppHtml(data.html_path));
+  const { html: raw } = await downloadAppHtml(appId);
+  const html = await inlineVendorResources(raw);
   const {
     data: { session: currentSession },
   } = await supabase.auth.getSession();

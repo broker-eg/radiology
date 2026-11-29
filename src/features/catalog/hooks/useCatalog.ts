@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useAuth } from '@/app/providers/authContext';
+import { useProfile } from '@/features/auth/hooks/useProfile';
+import { useOnline } from '@/lib/network';
 import { t } from '@/lib/i18n';
 import { toast } from '@/lib/toast';
 import type { AppDraft, SuiteApp } from '@/types/domain';
@@ -14,10 +16,13 @@ import {
   removeFavorite,
   saveApp,
 } from '../api/catalogService';
+import { catalogForPlan } from '../lib/access';
 
 export const catalogKeys = {
   categories: ['categories'] as const,
   apps: ['apps'] as const,
+  appsFor: (userId: string | undefined, hasPro: boolean) =>
+    ['apps', userId, hasPro ? 'pro' : 'free'] as const,
   favorites: (userId: string | undefined) => ['favorites', userId] as const,
   html: (appId: string, htmlPath: string | null, version: string) =>
     ['app-html', appId, htmlPath, version] as const,
@@ -32,13 +37,35 @@ export function useCategories() {
 }
 
 export function useApps() {
-  return useQuery({
-    queryKey: catalogKeys.apps,
-    queryFn: listApps,
+  const { userId, hasPro, isFresh } = useProfile();
+  const { offline } = useAuth();
+  const connected = useOnline() && !offline;
+  // Do not display a persisted Pro catalog online until the account's plan is revalidated.
+  const showPro = hasPro && (!connected || isFresh);
+  const select = useCallback((apps: SuiteApp[]) => catalogForPlan(apps, showPro), [showPro]);
+  const query = useQuery({
+    queryKey: catalogKeys.appsFor(userId, hasPro),
+    queryFn: () => listApps(hasPro),
+    enabled: !!userId,
+    select,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
     refetchOnReconnect: 'always',
   });
+  // Online, wait for the RLS-filtered catalog before displaying cached rows; an app's tier
+  // may have changed since the last visit. Offline, only the cached plan's apps are usable.
+  const verified = !connected || (query.isFetchedAfterMount && query.isSuccess);
+  return {
+    data: verified ? query.data : undefined,
+    isSuccess: verified && query.isSuccess,
+    isLoading:
+      query.isLoading ||
+      (connected && !verified && !query.isError && query.fetchStatus !== 'paused'),
+    isError: query.isError,
+    isFetchedAfterMount: query.isFetchedAfterMount,
+    fetchStatus: query.fetchStatus,
+    refetch: query.refetch,
+  };
 }
 
 // Module-level so React Query memoizes the Set (an inline select rebuilds it every render).

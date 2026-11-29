@@ -168,7 +168,6 @@ export interface Filters {
   modality: ModalityFilter;
   source: SourceFilter;
   favoritesOnly: boolean;
-  unlockedOnly: boolean;
   sort: SortKey;
 }
 
@@ -178,7 +177,6 @@ export const DEFAULT_FILTERS: Filters = {
   modality: 'All',
   source: 'all',
   favoritesOnly: false,
-  unlockedOnly: false,
   sort: 'recommended',
 };
 
@@ -190,7 +188,7 @@ interface FilterContext {
 /** Everything except the region filter — used for the per-region counts. */
 function passesNonRegion(app: SuiteApp, f: Filters, ctx: FilterContext, tokens: string[]): number {
   if (f.favoritesOnly && !ctx.favorites.has(app.id)) return 0;
-  if (f.unlockedOnly && !ctx.canLaunch(app)) return 0;
+  if (!ctx.canLaunch(app)) return 0;
   if (!matchesModality(app, f.modality)) return 0;
   if (f.source !== 'all' && app.kind !== f.source) return 0;
   return scoreApp(app, tokens);

@@ -92,7 +92,10 @@ export function SuitePage() {
 
   const apps = useMemo(() => appsQ.data ?? [], [appsQ.data]);
   const categories = useMemo(() => categoriesQ.data ?? [], [categoriesQ.data]);
-  const favorites = useMemo(() => favoritesQ.data ?? new Set<string>(), [favoritesQ.data]);
+  const favorites = useMemo(
+    () => new Set(apps.filter((app) => favoritesQ.data?.has(app.id)).map((app) => app.id)),
+    [apps, favoritesQ.data],
+  );
   const byId = useMemo(() => new Map(apps.map((a) => [a.id, a])), [apps]);
   // Each region's series thumbnail: the cover of its first generator in catalog order.
   const regionCovers = useMemo(() => {
@@ -188,8 +191,7 @@ export function SuitePage() {
   const activeRefinements =
     Number(filters.modality !== 'All') +
     Number(filters.source !== 'all') +
-    Number(filters.favoritesOnly) +
-    Number(filters.unlockedOnly);
+    Number(filters.favoritesOnly);
   const isFiltered = activeRefinements > 0 || !!filters.region || tokens.length > 0;
 
   const resetFilters = () => {
@@ -321,7 +323,7 @@ export function SuitePage() {
                   onChange={patch}
                 />
               </section>
-              <RefineControls filters={filters} onChange={patch} showUnlockedToggle={!hasPro} />
+              <RefineControls filters={filters} onChange={patch} />
               {isFiltered && (
                 <button type="button" className="btn-ghost -ms-3" onClick={resetFilters}>
                   {t.suite.clearAll}
@@ -546,7 +548,7 @@ export function SuitePage() {
         }
       >
         <div className="space-y-5">
-          <RefineControls filters={filters} onChange={patch} showUnlockedToggle={!hasPro} />
+          <RefineControls filters={filters} onChange={patch} />
           <div>
             <label htmlFor="sort-sheet" className="mb-2 block text-sm font-medium text-film-300">
               {t.suite.sort}

@@ -128,7 +128,6 @@ export function CoachTour() {
   const busyUrl = /[?&](run|app)=/.test(location.search);
   const ready = onHome && apps.isSuccess && !busyUrl;
   const total = apps.data?.length ?? 0;
-  const unlocked = apps.data?.filter((a) => hasPro || a.tier === 'free').length ?? 0;
   const desktop = viewport.w >= 1024;
   const installable = install.kind === 'prompt' || install.kind === 'manual';
 
@@ -186,7 +185,7 @@ export function CoachTour() {
               targets: ['plan', 'menu'],
               top: true,
               title: t.tour.planFreeTitle,
-              body: <p>{t.tour.planFreeBody(unlocked, total)}</p>,
+              body: <p>{t.tour.planFreeBody(total)}</p>,
             },
       isAdmin && {
         key: 'add',
@@ -217,18 +216,7 @@ export function CoachTour() {
       },
     ];
     return list.filter((s): s is StepDef => !!s);
-  }, [
-    t,
-    profile?.fullName,
-    desktop,
-    isAdmin,
-    hasPro,
-    total,
-    unlocked,
-    installable,
-    install,
-    close,
-  ]);
+  }, [t, profile?.fullName, desktop, isAdmin, hasPro, total, installable, install, close]);
 
   const stepsRef = useRef(steps);
   stepsRef.current = steps;

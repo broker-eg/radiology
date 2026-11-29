@@ -110,14 +110,14 @@ export async function warmVendorResources(entries: OfflineApp[]): Promise<void> 
 
 async function downloadOne(app: SuiteApp) {
   try {
-    const html = await downloadAppHtml(app.htmlPath as string);
-    const entry = await saveOfflineApp(app, html);
+    const { app: current, html } = await downloadAppHtml(app.id);
+    const entry = await saveOfflineApp(current, html);
     // What makes it open styled offline: Tailwind, icons, Word export, fonts.
     if (await cacheVendorResources(html).catch(() => false)) {
       writeVendorReady(readVendorReady().add(readyKey(entry)));
     }
     remember(entry);
-    warmCover(app.coverUrl);
+    warmCover(current.coverUrl);
     update({
       pending: withoutId(app.id),
       done: progress.done + 1,

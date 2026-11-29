@@ -64,15 +64,7 @@ export function RegionList({
   );
 }
 
-export function RefineControls({
-  filters,
-  onChange,
-  showUnlockedToggle,
-}: {
-  filters: Filters;
-  onChange: Patch;
-  showUnlockedToggle: boolean;
-}) {
+export function RefineControls({ filters, onChange }: { filters: Filters; onChange: Patch }) {
   const t = useT();
   const sources: { value: SourceFilter; label: string }[] = [
     { value: 'all', label: t.filters.sourceAll },
@@ -121,13 +113,6 @@ export function RefineControls({
           checked={filters.favoritesOnly}
           onChange={(v) => onChange({ favoritesOnly: v })}
         />
-        {showUnlockedToggle && (
-          <Toggle
-            label={t.filters.unlockedOnly}
-            checked={filters.unlockedOnly}
-            onChange={(v) => onChange({ unlockedOnly: v })}
-          />
-        )}
       </div>
     </div>
   );

@@ -204,7 +204,6 @@ export const ar: Messages = {
     sourceIntegrated: 'داخل المنصة',
     sourceExternal: 'AWS Quick',
     favoritesOnly: 'المفضلة فقط',
-    unlockedOnly: 'المتاحة في خطتي فقط',
   },
 
   app: {
@@ -291,7 +290,6 @@ export const ar: Messages = {
     savedOn: (date) => `حُفظ في ${date}`,
     emptyTitle: 'لم تنزّل أي مولّد بعد',
     emptyBody: 'نزّل مولّدًا من هنا أو من صفحة تفاصيله، وسيعمل حتى دون اتصال.',
-    lockedNote: (n) => `مولّدات Pro (${n}) تُنزَّل على خطة Pro فقط.`,
     externalNote: 'مولّدات AWS Quick تعمل عبر الإنترنت، لذا لا يمكن تنزيلها.',
     installTitle: 'افتح المنصة دون اتصال',
     installBody:
@@ -352,8 +350,8 @@ export const ar: Messages = {
     tileBody:
       '«تشغيل» يفتحه داخل المنصة. اختر النتائج فيُكتب الانطباع تلقائيًا، جاهزًا للنسخ أو الطباعة أو التصدير إلى Word. والنجمة تحفظه في المفضلة.',
     planFreeTitle: 'خطتك: المجانية',
-    planFreeBody: (u, n) =>
-      `${u} من ${n} متاحة لك. المولّدات المعلَّمة بـ Pro تتطلب حساب Pro، فاطلب الترقية من مشرف المنصة.`,
+    planFreeBody: (n) =>
+      `يعرض الكتالوج ${n} من المولّدات المجانية. اطلب من مشرف المنصة الترقية إلى Pro لعرض وتنزيل جميع المولّدات.`,
     planProTitle: 'خطتك: Pro',
     planProBody: (n) => `جميع المولّدات متاحة لك (${n}).`,
     planAdminTitle: 'أنت المشرف',
